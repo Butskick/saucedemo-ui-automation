@@ -1,3 +1,6 @@
+from pages.base_page import BasePage
+from pages.inventory_page import InventoryPage
+
 #Добавить товар в корзину
 def test_add_product_to_cart(cart):
 
@@ -13,7 +16,9 @@ def test_delete_product_from_cart(cart):
 #Добавить два товара в корзину
 def test_add_two_product_to_cart(cart):
 
-    cart.locator("#add-to-cart-sauce-labs-bike-light").click()
+    inventory = InventoryPage(cart)
+
+    inventory.add_bike_light()
 
     assert "Remove" in cart.locator("[data-test='remove-sauce-labs-backpack']").text_content()
     assert "Remove" in cart.locator("[data-test='remove-sauce-labs-bike-light']").text_content()

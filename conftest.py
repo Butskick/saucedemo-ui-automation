@@ -1,13 +1,17 @@
 import pytest
+from pages.login_page import LoginPage
+from pages.cart_page import CartPage
+from pages.inventory_page import InventoryPage
+from pages.checkout_page import CheckoutPage
+from data.test_data import USERNAME, PASSWORD, FIRST_NAME, LAST_NAME, POSTAL_CODE
 
 #Авторизация
 @pytest.fixture
 def login(page):
-    page.goto("https://www.saucedemo.com/")
+    login_page = LoginPage(page)
 
-    page.locator("#user-name").fill("standard_user")
-    page.locator("#password").fill("secret_sauce")
-    page.locator("#login-button").click()
+    login_page.open()
+    login_page.login(USERNAME, PASSWORD)
 
     return page
 
@@ -15,7 +19,9 @@ def login(page):
 @pytest.fixture
 def cart(login):
 
-    login.locator("#add-to-cart-sauce-labs-backpack").click()
+    inventory = InventoryPage(login)
+
+    inventory.add_backpack()
 
     return login
 
@@ -23,8 +29,9 @@ def cart(login):
 @pytest.fixture
 def open_cart(cart):
 
-    cart.locator(".shopping_cart_badge").click()
-    cart.wait_for_url("**/cart.html")
+    inventory = InventoryPage(cart)
+
+    inventory.open_cart()
 
     return cart
 
@@ -32,10 +39,11 @@ def open_cart(cart):
 @pytest.fixture
 def cart_two_items(login):
     
-    login.locator("#add-to-cart-sauce-labs-backpack").click()
-    login.locator("#add-to-cart-sauce-labs-bike-light").click()
-    login.locator(".shopping_cart_badge").click()
-    login.wait_for_url("**/cart.html")
+    inventory = InventoryPage(login)
+
+    inventory.add_backpack()
+    inventory.add_bike_light()
+    inventory.open_cart()
 
     return login
 
@@ -43,8 +51,9 @@ def cart_two_items(login):
 @pytest.fixture
 def checkout(open_cart):
 
-    open_cart.locator("[data-test='checkout']").click()
-    open_cart.wait_for_url("**/checkout-step-one.html")
+    cart_page = CartPage(open_cart)
+
+    cart_page.checkout()
 
     return open_cart
 
@@ -53,10 +62,10 @@ def checkout(open_cart):
 @pytest.fixture
 def info(checkout):
 
-    checkout.locator("#first-name").fill("Imya") 
-    checkout.locator("#last-name").fill("Familiya") 
-    checkout.locator("#postal-code").fill("644000") 
-    checkout.locator("[data-test='continue']").click()
+    checkout_page = CheckoutPage(checkout)
+
+    checkout_page.fill_info(FIRST_NAME, LAST_NAME, POSTAL_CODE)
+    checkout_page.continue_checkout()
 
     return checkout
 

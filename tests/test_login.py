@@ -1,9 +1,14 @@
 import pytest
+from pages.login_page import LoginPage
+from data.test_data import USERNAME, PASSWORD
 
 #Вход на сайт
 def test_open_login_page(page):
-    page.goto("https://www.saucedemo.com/")
-    assert page.title() == "Swag Labs"
+        login_page = LoginPage(page)
+
+        login_page.open()
+
+        assert page.title() == "Swag Labs"
 
 #Позитивный тест валидации
 def test_success_login(login):
@@ -13,10 +18,10 @@ def test_success_login(login):
 @pytest.mark.parametrize(
         "user_name, password, error_message",
         [
-            ("substandard_user", "secret_sauce", "Epic sadface: Username and password do not match any user in this service"),
-            ("standard_user", "secretsauce", "Epic sadface: Username and password do not match any user in this service"),
-            ("", "secret_sauce", "Epic sadface: Username is required"),
-            ("standard_user", "", "Epic sadface: Password is required"),
+            ("substandard_user", PASSWORD, "Epic sadface: Username and password do not match any user in this service"),
+            (USERNAME, "secretsauce", "Epic sadface: Username and password do not match any user in this service"),
+            ("", PASSWORD, "Epic sadface: Username is required"),
+            (USERNAME, "", "Epic sadface: Password is required"),
             (" ", " ", "Epic sadface: Username and password do not match any user in this service"),
         ]
 )
@@ -27,11 +32,10 @@ def test_wrong_auto(
     error_message
     ):
 
-    page.goto("https://www.saucedemo.com/")
+    login_page = LoginPage(page)
 
-    page.locator("#user-name").fill(user_name)
-    page.locator("#password").fill(password)
-    page.locator("#login-button").click()
+    login_page.open()
+    login_page.login(user_name, password)
 
     print(page.locator("[data-test='error']").text_content())
     assert page.locator("[data-test='error']").text_content() == error_message

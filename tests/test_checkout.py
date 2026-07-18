@@ -1,4 +1,8 @@
 import pytest
+from pages.inventory_page import InventoryPage
+from pages.cart_page import CartPage
+from pages.checkout_page import CheckoutPage
+from data.test_data import FIRST_NAME, LAST_NAME, POSTAL_CODE
 
 #Базовый сценарий
 def test_checkout_success(open_cart):
@@ -6,14 +10,15 @@ def test_checkout_success(open_cart):
     assert open_cart.locator(".shopping_cart_badge").text_content() == "1"
     assert "Sauce Labs Backpack" in open_cart.locator("[data-test='item-4-title-link']").text_content()
 
-    open_cart.locator("[data-test='checkout']").click()
+    cart_page = CartPage(open_cart)
+    cart_page.checkout()
 
     assert "Checkout: Your Information" in open_cart.locator("[data-test='title']").text_content()
 
-    open_cart.locator("#first-name").fill("Imya")
-    open_cart.locator("#last-name").fill("Familiya")
-    open_cart.locator("#postal-code").fill("644000")
-    open_cart.locator("[data-test='continue']").click()
+    checkout_page = CheckoutPage(open_cart)
+
+    checkout_page.fill_info(FIRST_NAME, LAST_NAME, POSTAL_CODE)
+    checkout_page.continue_checkout()
 
     assert open_cart.locator("[data-test='title']").text_content() == "Checkout: Overview"
     
@@ -25,9 +30,9 @@ def test_checkout_success(open_cart):
 @pytest.mark.parametrize(
         "first_name, last_name, postal_code, error_message",
         [
-            ("", "Familiya", "644000", "Error: First Name is required"),
-            ("Imya", "", "644000", "Error: Last Name is required"),
-            ("Imya", "Familiya", "", "Error: Postal Code is required"),
+            ("", LAST_NAME, POSTAL_CODE, "Error: First Name is required"),
+            (FIRST_NAME, "", POSTAL_CODE, "Error: Last Name is required"),
+            (FIRST_NAME, LAST_NAME, "", "Error: Postal Code is required"),
         ]
 )
 def test_checkout_empty_field(
@@ -41,16 +46,19 @@ def test_checkout_empty_field(
     print(checkout.url)
     print(checkout.locator("[data-test='title']").text_content())
 
-    checkout.locator("#first-name").fill(first_name)
-    checkout.locator("#last-name").fill(last_name)
-    checkout.locator("#postal-code").fill(postal_code)
-    checkout.locator("[data-test='continue']").click()
+    checkout_page = CheckoutPage(checkout)
 
-    assert checkout.locator("[data-test='error']").text_content() == error_message
+    checkout_page.fill_info(
+    first_name,
+    last_name,
+    postal_code)
+    checkout_page.continue_checkout()
+
+    assert checkout_page.get_error() == error_message
 
 #Проверка корзины перед checkout
 
-def test_checkout_from_cart_with_one_item(open_cart): 
+def test_checkout_from_cart_with_one_item(open_cart):
 
     assert open_cart.locator("[data-test='inventory-item']").count() == 1   
 
@@ -60,15 +68,15 @@ def test_checkout_from_cart_with_multiple_items(cart_two_items):
     assert "Sauce Labs Backpack" in cart_two_items.locator("[data-test='item-4-title-link']").text_content()
     assert "Sauce Labs Bike Light" in cart_two_items.locator("[data-test='item-0-title-link']").text_content()
 
-    cart_two_items.locator("[data-test='checkout']").click()
+    cart_page = CartPage(cart_two_items)
+    cart_page.checkout()
 
-    assert "Checkout: Your Information" in cart_two_items.locator("[data-test='title']").text_content()
+    checkout_page = CheckoutPage(cart_two_items)
 
-    cart_two_items.locator("#first-name").fill("Imya")
-    cart_two_items.locator("#last-name").fill("Familiya")
-    cart_two_items.locator("#postal-code").fill("644000")
-    cart_two_items.locator("[data-test='continue']").click()
+    checkout_page.fill_info(FIRST_NAME, LAST_NAME, POSTAL_CODE)
+    checkout_page.continue_checkout()
 
+    assert "Checkout: Overview" in cart_two_items.locator("[data-test='title']").text_content()
     assert cart_two_items.locator("[data-test='inventory-item']").count() > 1
 
 #Отмена процесса
@@ -81,14 +89,16 @@ def test_checkout_cancel_from_information_page(info):
 #Граница/логика 
 def test_checkout_without_items(login): 
 
-    login.locator(".shopping_cart_link").click()
+    inventory = InventoryPage(login)
+    inventory.open_cart()
 
-    login.locator("[data-test='checkout']").click()
+    cart_page = CartPage(login)
+    cart_page.checkout()
 
-    login.locator("#first-name").fill("Imya") 
-    login.locator("#last-name").fill("Familiya") 
-    login.locator("#postal-code").fill("644000") 
-    login.locator("[data-test='continue']").click()
+    checkout_page = CheckoutPage(login)
+
+    checkout_page.fill_info(FIRST_NAME, LAST_NAME, POSTAL_CODE)
+    checkout_page.continue_checkout()
 
     login.locator("#finish").click() 
 
